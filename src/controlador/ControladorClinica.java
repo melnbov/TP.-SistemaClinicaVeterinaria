@@ -459,7 +459,7 @@ public class ControladorClinica {
     }
 
     public PlanSalud planDe(Factura f) {
-        return f.getConsulta() == null ? null : f.getConsulta().getMascota().getDuenoActual().getPlanSalud();
+        return f.getPlanSalud();
     }
 
     public double calcularTotal(Factura f, MedioPago medio) {
@@ -511,6 +511,11 @@ public class ControladorClinica {
 
     public Reporte reporteStockBajo() {
         return new ReporteStockBajo(datos.getServicioStock());
+    }
+
+    /** Reporte de ingresos del período indicado (null en un extremo = sin límite). */
+    public Reporte reporteFacturacion(LocalDate desde, LocalDate hasta) throws ReglaNegocioException {
+        return crear(() -> new ReporteFacturacion(datos.getFacturas(), desde, hasta));
     }
 
     public Reporte reporteVacunasProximas() {

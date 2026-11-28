@@ -90,6 +90,12 @@ public class Factura implements Serializable {
     public List<LineaFactura> getLineas(){
         return Collections.unmodifiableList(lineas);
     }
+
+    /** Plan de salud del dueño actual de la mascota atendida (null si no hay consulta o no tiene plan). */
+    public PlanSalud getPlanSalud(){
+        return consulta==null?null:consulta.getMascota().getDuenoActual().getPlanSalud();
+    }
+
     public Pago getPago(){
         return pago;
     }

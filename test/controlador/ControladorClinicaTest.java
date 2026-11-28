@@ -118,6 +118,50 @@ public class ControladorClinicaTest {
     }
 
     @Test
+    public void reporteFacturacionSeparaCobradoPendienteYAnulado() throws Exception {
+        Factura cobrada = ctrl.confirmarConsulta(consultaConDiagnostico());
+        ctrl.pagarFactura(cobrada.getNumero(), new Debito());
+        double importeCobrado = cobrada.getPago().getImporte();
+
+        Turno t2 = ctrl.asignarTurno(rex, ana, lunes.atTime(11, 0), TipoAtencion.CONSULTA_GENERAL, false);
+        Consulta c2 = ctrl.atenderTurno(t2.getNumero(), "control");
+        ctrl.registrarPeso(c2, 11);
+        ctrl.registrarDiagnostico(c2, "Alta", null);
+        Factura pendiente = ctrl.confirmarConsulta(c2);
+
+        Turno t3 = ctrl.asignarTurno(rex, ana, lunes.atTime(12, 0), TipoAtencion.CONSULTA_GENERAL, false);
+        Consulta c3 = ctrl.atenderTurno(t3.getNumero(), "control");
+        ctrl.registrarPeso(c3, 11);
+        ctrl.registrarDiagnostico(c3, "Alta", null);
+        Factura anulada = ctrl.confirmarConsulta(c3);
+        ctrl.anularFactura(anulada.getNumero(), "Error de carga");
+
+        String r = ctrl.emitirReporte(ctrl.reporteFacturacion(null, null));
+
+        assertTrue(r.contains("Facturas emitidas en el período: 3"));
+        assertTrue(r.contains("Cobrado:   1 facturas"));
+        assertTrue(r.contains("Débito"));
+        assertTrue(r.contains("Pendiente: 1 facturas"));
+        assertTrue(r.contains("Anulado:   1 facturas"));
+        assertTrue(r.contains(String.format("INGRESO NETO (cobrado): $%,.2f", importeCobrado)));
+        assertEquals(EstadoFactura.EMITIDA, pendiente.getEstado());
+    }
+
+    @Test
+    public void reporteFacturacionRespetaElPeriodo() throws Exception {
+        ctrl.confirmarConsulta(consultaConDiagnostico());               // factura de hoy
+        String futuro = ctrl.emitirReporte(ctrl.reporteFacturacion(LocalDate.now().plusDays(1), null));
+        assertTrue(futuro.contains("Facturas emitidas en el período: 0"));
+        String hoy = ctrl.emitirReporte(ctrl.reporteFacturacion(LocalDate.now(), LocalDate.now()));
+        assertTrue(hoy.contains("Facturas emitidas en el período: 1"));
+    }
+
+    @Test(expected = ReglaNegocioException.class)
+    public void reporteFacturacionRechazaPeriodoInvertido() throws Exception {
+        ctrl.reporteFacturacion(LocalDate.now(), LocalDate.now().minusDays(1));
+    }
+
+    @Test
     public void todoSeConservaAlReabrirLaAplicacion() throws Exception {
         Consulta c = consultaConDiagnostico();
         ctrl.indicarTratamiento(c, "MED01", "1", "c/12h", "5 días");

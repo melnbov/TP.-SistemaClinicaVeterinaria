@@ -336,13 +336,16 @@ public class MenuConsola {
         int op;
         do {
             System.out.println("\n--- Reportes del administrador ---");
-            System.out.println("1. Turnos de un veterinario\n2. Todos los turnos\n3. Productos con stock bajo\n4. Vacunas próximas a vencer\n0. Volver");
+            System.out.println("1. Turnos de un veterinario\n2. Todos los turnos\n3. Productos con stock bajo\n4. Vacunas próximas a vencer\n5. Facturación e ingresos\n0. Volver");
             op = leerEntero("Opción: ");
             switch (op) {
                 case 1: ejecutar(() -> { Veterinario v = elegir("Veterinario", controlador.listarVeterinarios()); if (v != null) emitir(controlador.reporteTurnos(v)); }); break;
                 case 2: emitir(controlador.reporteTurnos(null)); break;
                 case 3: emitir(controlador.reporteStockBajo()); break;
                 case 4: emitir(controlador.reporteVacunasProximas()); break;
+                case 5: ejecutar(() -> emitir(controlador.reporteFacturacion(
+                        leerFechaOpcional("Desde (aaaa-mm-dd, Enter = sin límite): "),
+                        leerFechaOpcional("Hasta (aaaa-mm-dd, Enter = sin límite): ")))); break;
                 case 0: break;
                 default: System.out.println("Opción incorrecta.");
             }
@@ -878,6 +881,16 @@ public class MenuConsola {
             String email = leerTextoObligatorio("Email: ");
             if (email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) return email;
             System.out.println("El email no tiene un formato válido. Ejemplo: nombre@dominio.com");
+        }
+    }
+
+    /** Igual que leerFecha, pero Enter vacío devuelve null (sin límite). */
+    private LocalDate leerFechaOpcional(String mensaje) {
+        while (true) {
+            String texto = leerTexto(mensaje);
+            if (texto.isBlank()) return null;
+            try { return LocalDate.parse(texto); }
+            catch (DateTimeParseException e) { System.out.println("Fecha inválida. Usá el formato aaaa-mm-dd o Enter."); }
         }
     }
 
